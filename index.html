@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lọc acc LQ by @Dien38ht</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Lọc acc LQ by @Dien38ht</h1>
+        </header>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <div class="filter-bar-title">Bộ Lọc</div>
+            <div class="filters-container">
+                <div class="filter-item">
+                    <label for="heroes">Tướng</label>
+                    <input type="text" id="heroes" placeholder="1-120" value="1-120">
+                </div>
+
+                <div class="filter-item">
+                    <label for="quick-search">Quick search</label>
+                    <input type="text" id="quick-search" placeholder="Từ khóa...">
+                </div>
+
+                <div class="filter-item">
+                    <label for="skins">Skins</label>
+                    <input type="text" id="skins" placeholder="50-150">
+                </div>
+
+                <div class="filter-item">
+                    <label for="level">Level</label>
+                    <input type="number" id="level" placeholder="0">
+                </div>
+
+                <div class="filter-item">
+                    <label for="so">Sò</label>
+                    <input type="number" id="so" placeholder="0">
+                </div>
+
+                <div class="filter-item">
+                    <label for="qh">QH</label>
+                    <input type="number" id="qh" placeholder="0">
+                </div>
+
+                <div class="filter-item">
+                    <label for="ss">SS</label>
+                    <input type="number" id="ss" placeholder="0">
+                </div>
+
+                <div class="filter-item">
+                    <label for="sss">SSS</label>
+                    <input type="number" id="sss" placeholder="0">
+                </div>
+
+                <div class="filter-item">
+                    <label for="anime">ANIME</label>
+                    <input type="number" id="anime" placeholder="0">
+                </div>
+
+                <div class="filter-item">
+                    <label for="times-recharged">Lần nạp</label>
+                    <input type="number" id="times-recharged" placeholder="0">
+                </div>
+
+                <div class="filter-item">
+                    <label for="countries">Countries</label>
+                    <input type="text" id="countries" placeholder="VN, US...">
+                </div>
+
+                <div class="filter-item">
+                    <label for="facebook">Facebook</label>
+                    <select id="facebook">
+                        <option value="">--</option>
+                        <option value="YES">YES</option>
+                        <option value="NO">NO</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="rank">Rank</label>
+                    <select id="rank">
+                        <option value="">--</option>
+                        <option value="Đồng">Đồng</option>
+                        <option value="Bạc">Bạc</option>
+                        <option value="Vàng">Vàng</option>
+                        <option value="Bạch Kim">Bạch Kim</option>
+                        <option value="Kim Cương">Kim Cương</option>
+                        <option value="Tinh Anh">Tinh Anh</option>
+                        <option value="Cao Thủ">Cao Thủ</option>
+                        <option value="Đại Cao Thủ">Đại Cao Thủ</option>
+                        <option value="Chiến Tướng">Chiến Tướng</option>
+                        <option value="Chiến Thần">Chiến Thần</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="status">Tình Trạng</label>
+                    <select id="status">
+                        <option value="">--</option>
+                        <option value="Acc Trắng Lỗi Pass">Acc Trắng Lỗi Pass</option>
+                        <option value="Acc Full">Acc Full</option>
+                        <option value="Acc Dính Mỗi Số">Acc Dính Mỗi Số</option>
+                        <option value="Acc Dính Email">Acc Dính Email</option>
+                        <option value="Acc Trắng Thông Tin">Acc Trắng Thông Tin</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="ban">Ban</label>
+                    <select id="ban">
+                        <option value="">--</option>
+                        <option value="YES">YES</option>
+                        <option value="NO">NO</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="email">Email</label>
+                    <select id="email">
+                        <option value="">--</option>
+                        <option value="YES">YES</option>
+                        <option value="NO">NO</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="cmnd">CMND</label>
+                    <select id="cmnd">
+                        <option value="">--</option>
+                        <option value="YES">YES</option>
+                        <option value="NO">NO</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="authen">Authen</label>
+                    <select id="authen">
+                        <option value="">--</option>
+                        <option value="YES">YES</option>
+                        <option value="NO">NO</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="sdt">SĐT</label>
+                    <select id="sdt">
+                        <option value="">--</option>
+                        <option value="YES">YES</option>
+                        <option value="NO">NO</option>
+                    </select>
+                </div>
+
+                <div class="filter-actions">
+                    <button id="btn-load-file" class="btn btn-primary btn-small">Load file</button>
+                    <button id="btn-paste-data" class="btn btn-primary btn-small">Paste data</button>
+                    <button id="btn-reset" class="btn btn-secondary btn-small">Reset</button>
+                    <button id="btn-show-filters" class="btn btn-secondary btn-small">Hiển thị</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Right Panel: Data Input -->
+            <div class="right-panel">
+                <h2>Dữ Liệu</h2>
+                
+                <div class="data-actions">
+                    <button id="btn-load-file" class="btn btn-primary">Load file</button>
+                    <button id="btn-paste-data" class="btn btn-primary">Paste data</button>
+                </div>
+
+                <label for="text-input">Input (loaded/pasted) - one record per line</label>
+                <textarea id="text-input" class="text-area" readonly></textarea>
+
+                <div class="data-stats" id="data-stats"></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button id="btn-run" class="btn btn-success" disabled>Run filters</button>
+            <button id="btn-export-txt" class="btn btn-info" disabled>Export TXT</button>
+            <button id="btn-export-userpass" class="btn btn-info" disabled>Export User:Pass</button>
+            <button id="btn-clear-output" class="btn btn-secondary">Clear output</button>
+        </div>
+
+        <!-- Output Section -->
+        <div class="output-section">
+            <h2>Kết Quả</h2>
+            <textarea id="text-output" class="text-area" readonly></textarea>
+        </div>
+
+        <!-- Log Section -->
+        <div class="log-section">
+            <h2>Log</h2>
+            <div id="text-log" class="log-area"></div>
+        </div>
+    </div>
+
+    <!-- Modal for Paste Data -->
+    <div id="paste-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Paste data (close when Done)</h2>
+            <textarea id="paste-textarea" class="text-area" style="height: 300px;"></textarea>
+            <button id="btn-paste-done" class="btn btn-primary">Done</button>
+        </div>
+    </div>
+
+    <!-- File Input (Hidden) -->
+    <input type="file" id="file-input" multiple accept=".txt,.*" style="display: none;">
+
+    <script src="assets/js/filter-logic.js"></script>
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
