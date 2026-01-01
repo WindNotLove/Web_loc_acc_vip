@@ -92,6 +92,51 @@ function findLabelValue(label, text) {
 }
 
 /**
+ * Parse ban duration and determine if it's under 6 months
+ * Returns 'YES' if ban duration is under 6 months, null otherwise
+ * Supports formats like "5 Tháng", "5 months", "5m", "3 weeks", etc.
+ */
+function parseBanDuration(text) {
+    if (!text) return null;
+    
+    // Extract number and unit from text
+    const numberMatch = text.match(/(\d+)/);
+    if (!numberMatch) return null;
+    
+    const duration = parseInt(numberMatch[1], 10);
+    
+    // Normalize unit (remove diacritics, lowercase)
+    const unitMatch = text.match(/(\D+)/);
+    if (!unitMatch) return null;
+    
+    let unit = unitMatch[1].normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+        .replace(/đ/g, 'd')
+        .toLowerCase()
+        .trim();
+    
+    // Determine months equivalent
+    let monthsEquivalent = null;
+    
+    if (/^(tháng|thang|month|m)/.test(unit)) {
+        monthsEquivalent = duration;
+    } else if (/^(tuần|tuan|week|w)/.test(unit)) {
+        monthsEquivalent = duration / 4.3; // 1 month ≈ 4.3 weeks
+    } else if (/^(ngày|ngay|day|d)/.test(unit)) {
+        monthsEquivalent = duration / 30; // 1 month ≈ 30 days
+    } else if (/^(năm|nam|year|y)/.test(unit)) {
+        monthsEquivalent = duration * 12;
+    }
+    
+    // If duration is under 6 months, return 'NO' (not a long-term ban)
+    if (monthsEquivalent !== null && monthsEquivalent < 6) {
+        return 'NO';
+    }
+    
+    return null;
+}
+
+/**
  * Parse a single line/record
  */
 function parseLine(line) {
@@ -168,8 +213,20 @@ function parseLine(line) {
             const skinMatch = val.match(/(\d+)/);
             if (skinMatch) rec.skins = parseInt(skinMatch[1], 10);
         } else if (key === 'ban') {
-            rec.ban = /\b(yes|y|true|1)\b/i.test(val) ? 'YES' : 
-                      /\b(no|n|false|0)\b/i.test(val) ? 'NO' : val;
+            // Check if it's a simple YES/NO first
+            if (/\b(yes|y|true|1)\b/i.test(val)) {
+                rec.ban = 'YES';
+            } else if (/\b(no|n|false|0)\b/i.test(val)) {
+                rec.ban = 'NO';
+            } else {
+                // Try to parse ban duration (e.g., "5 Tháng")
+                const banDurationResult = parseBanDuration(val);
+                if (banDurationResult === 'NO') {
+                    rec.ban = 'NO'; // Ban under 6 months
+                } else {
+                    rec.ban = val; // Keep original value if unable to parse
+                }
+            }
         } else if (key === 'email') {
             if (/no\s+email/i.test(val) || /\bno\b/i.test(val)) {
                 rec.email = 'NO';
