@@ -93,23 +93,23 @@ function findLabelValue(label, text) {
 
 /**
  * Parse ban duration and determine if it's under 6 months
- * Returns 'YES' if ban duration is under 6 months, null otherwise
+ * Returns 'NO' if ban duration is under 6 months, null otherwise
  * Supports formats like "5 Tháng", "5 months", "5m", "3 weeks", etc.
+ * Also handles formats like "Yes [5 Tháng (10:58:49...)]"
  */
 function parseBanDuration(text) {
     if (!text) return null;
     
-    // Extract number and unit from text
-    const numberMatch = text.match(/(\d+)/);
-    if (!numberMatch) return null;
+    // Match: digits + whitespace + any non-digit, non-bracket characters
+    // This properly handles Vietnamese diacritics in "Tháng"
+    const durationMatch = text.match(/(\d+)\s+([^[\]0-9\s]+)/);
     
-    const duration = parseInt(numberMatch[1], 10);
+    if (!durationMatch) return null;
     
-    // Normalize unit (remove diacritics, lowercase)
-    const unitMatch = text.match(/(\D+)/);
-    if (!unitMatch) return null;
+    const duration = parseInt(durationMatch[1], 10);
     
-    let unit = unitMatch[1].normalize('NFD')
+    // Get the unit and normalize (remove diacritics)
+    let unit = durationMatch[2].normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
         .replace(/đ/g, 'd')
         .toLowerCase()
@@ -118,13 +118,13 @@ function parseBanDuration(text) {
     // Determine months equivalent
     let monthsEquivalent = null;
     
-    if (/^(tháng|thang|month|m)/.test(unit)) {
+    if (/^(thang|month|m)/.test(unit)) {
         monthsEquivalent = duration;
-    } else if (/^(tuần|tuan|week|w)/.test(unit)) {
+    } else if (/^(tuan|week|w)/.test(unit)) {
         monthsEquivalent = duration / 4.3; // 1 month ≈ 4.3 weeks
-    } else if (/^(ngày|ngay|day|d)/.test(unit)) {
+    } else if (/^(ngay|day|d)/.test(unit)) {
         monthsEquivalent = duration / 30; // 1 month ≈ 30 days
-    } else if (/^(năm|nam|year|y)/.test(unit)) {
+    } else if (/^(nam|year|y)/.test(unit)) {
         monthsEquivalent = duration * 12;
     }
     
@@ -215,7 +215,13 @@ function parseLine(line) {
         } else if (key === 'ban') {
             // Check if it's a simple YES/NO first
             if (/\b(yes|y|true|1)\b/i.test(val)) {
-                rec.ban = 'YES';
+                // Ban is YES, but check if duration is under 6 months
+                const banDurationResult = parseBanDuration(val);
+                if (banDurationResult === 'NO') {
+                    rec.ban = 'NO'; // Ban under 6 months, treat as NO
+                } else {
+                    rec.ban = 'YES';
+                }
             } else if (/\b(no|n|false|0)\b/i.test(val)) {
                 rec.ban = 'NO';
             } else {
