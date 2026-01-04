@@ -449,10 +449,71 @@ function valueInRanges(value, rangesStr) {
 }
 
 /**
+ * Filter SSS skins - removes specific skin names and filters by count
+ * Returns false if record should be filtered out, true if it should be kept
+ */
+function filterSssSkins(rec) {
+    // List of SSS skins to remove
+    const bannedSkins = [
+        'telannas',      // TelAnnas Thần sứ F.E.E-X1
+        'angel',
+        'f.e.e-x1',
+        'bijan',         // Bijan Kình thiên Long Kỵ
+        'king',
+        'dragon knight',
+        'trieu van',      // Triệu Vân Minh Chung Long Đế
+        'minh chung',
+        'long de',
+        'violet',        // Violet Vọng nguyệt Long Cơ
+        'moon gazing',
+        'long co'
+    ];
+    
+    const rawText = (rec.raw || '').toLowerCase();
+    
+    // Extract SSS skin information from raw text
+    // Look for SSS skin names in brackets or after SSS label
+    const sssMatch = rawText.match(/sss\s*[:=]?\s*(\[?[^\]]*\]?)/i);
+    if (!sssMatch) {
+        return true; // No SSS skins found, keep the record
+    }
+    
+    const sssContent = sssMatch[1].trim();
+    
+    // Count how many banned skins are in the SSS content
+    let hasBannedSkin = false;
+    for (const skin of bannedSkins) {
+        if (sssContent.includes(skin)) {
+            hasBannedSkin = true;
+            break;
+        }
+    }
+    
+    // If has a banned skin, check the count
+    if (hasBannedSkin) {
+        // Extract number of SSS skins
+        const countMatch = sssContent.match(/\d+/);
+        const sssCount = countMatch ? parseInt(countMatch[0], 10) : 1;
+        
+        // Remove if only 1 SSS, keep if 2 or more
+        if (sssCount === 1) {
+            return false; // Filter out this record
+        }
+    }
+    
+    return true; // Keep the record
+}
+
+/**
  * Check if record matches filter arguments
  */
 function matches(rec, args) {
     try {
+        // Check SSS skin filter first
+        if (!filterSssSkins(rec)) {
+            return false;
+        }
+
         // Numeric minimum filters
         if (args.level_min !== null && args.level_min !== undefined) {
             if (!rec.level || rec.level < args.level_min) return false;
