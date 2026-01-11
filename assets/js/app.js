@@ -19,6 +19,8 @@ class FilterApp {
         this.eQh = document.getElementById('qh');
         this.eSs = document.getElementById('ss');
         this.eSss = document.getElementById('sss');
+        this.eFilterSss = document.getElementById('filter-sss');
+        this.eFilterSssSkins = Array.from(document.querySelectorAll('.sss-skin-checkbox'));
         this.eAnime = document.getElementById('anime');
         this.eTimesRecharged = document.getElementById('times-recharged');
         this.eCountries = document.getElementById('countries');
@@ -191,6 +193,10 @@ class FilterApp {
             sss_min: this.eSss.value ? parseInt(this.eSss.value) : null,
             anime_min: this.eAnime.value ? parseInt(this.eAnime.value) : null,
             times_recharged_min: this.eTimesRecharged.value ? parseInt(this.eTimesRecharged.value) : null,
+            filter_sss: this.eFilterSss ? this.eFilterSss.checked : false,
+            filter_sss_skins: this.eFilterSssSkins
+                ? this.eFilterSssSkins.filter(cb => cb.checked).map(cb => cb.value)
+                : [],
             countries: this.eCountries.value.trim() ? 
                 this.eCountries.value.split(',').map(c => c.trim()).filter(c => c) : null,
             facebook: this.varFacebook.value || null,
@@ -410,6 +416,10 @@ class FilterApp {
         this.eQh.value = '';
         this.eSs.value = '';
         this.eSss.value = '';
+        if (this.eFilterSss) this.eFilterSss.checked = false;
+        if (this.eFilterSssSkins && this.eFilterSssSkins.length) {
+            this.eFilterSssSkins.forEach(cb => cb.checked = true);
+        }
         this.eAnime.value = '';
         this.eTimesRecharged.value = '';
         this.eCountries.value = '';

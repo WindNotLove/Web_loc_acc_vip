@@ -99,25 +99,56 @@ function findLabelValue(label, text) {
  */
 function parseBanDuration(text) {
     if (!text) return null;
-    
+
+    // Helper to parse dd-mm-yyyy (time optional)
+    const parseDate = (s) => {
+        const dateMatch = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+        if (!dateMatch) return null;
+        let [_, d, m, y] = dateMatch;
+        d = parseInt(d, 10);
+        m = parseInt(m, 10) - 1;
+        y = parseInt(y, 10);
+        if (y < 100) y += 2000;
+
+        let hh = 0, mm = 0, ss = 0;
+        const timeMatch = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        if (timeMatch) {
+            hh = parseInt(timeMatch[1], 10);
+            mm = parseInt(timeMatch[2], 10);
+            ss = timeMatch[3] ? parseInt(timeMatch[3], 10) : 0;
+        }
+        return new Date(Date.UTC(y, m, d, hh, mm, ss));
+    };
+
+    // Try to detect two dates to compute ban window
+    const dateTokens = (text.match(/\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/g) || []);
+    if (dateTokens.length >= 2) {
+        const start = parseDate(dateTokens[0]);
+        const end = parseDate(dateTokens[1]);
+        if (start && end && end > start) {
+            const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+                           (end.getUTCMonth() - start.getUTCMonth()) +
+                           (end.getUTCDate() - start.getUTCDate()) / 30;
+            return months < 6 ? 'NO' : 'YES';
+        }
+    }
+
     // Match: digits + whitespace + any non-digit, non-bracket characters
-    // This properly handles Vietnamese diacritics in "Tháng"
-    const durationMatch = text.match(/(\d+)\s+([^[\]0-9\s]+)/);
-    
+    const durationMatch = text.match(/(\d+)\s+([^\[\]0-9\s]+)/);
     if (!durationMatch) return null;
-    
+
     const duration = parseInt(durationMatch[1], 10);
-    
+
     // Get the unit and normalize (remove diacritics)
     let unit = durationMatch[2].normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/đ/g, 'd')
         .toLowerCase()
         .trim();
-    
+
     // Determine months equivalent
     let monthsEquivalent = null;
-    
+
     if (/^(thang|month|m)/.test(unit)) {
         monthsEquivalent = duration;
     } else if (/^(tuan|week|w)/.test(unit)) {
@@ -127,13 +158,9 @@ function parseBanDuration(text) {
     } else if (/^(nam|year|y)/.test(unit)) {
         monthsEquivalent = duration * 12;
     }
-    
-    // If duration is under 6 months, return 'NO' (not a long-term ban)
-    if (monthsEquivalent !== null && monthsEquivalent < 6) {
-        return 'NO';
-    }
-    
-    return null;
+
+    if (monthsEquivalent === null) return null;
+    return monthsEquivalent < 6 ? 'NO' : 'YES';
 }
 
 /**
@@ -218,20 +245,20 @@ function parseLine(line) {
         } else if (key === 'ban') {
             // Check if it's a simple YES/NO first
             if (/\b(yes|y|true|1)\b/i.test(val)) {
-                // Ban is YES, but check if duration is under 6 months
                 const banDurationResult = parseBanDuration(val);
                 if (banDurationResult === 'NO') {
-                    rec.ban = 'NO'; // Ban under 6 months, treat as NO
+                    rec.ban = 'NO';
                 } else {
                     rec.ban = 'YES';
                 }
             } else if (/\b(no|n|false|0)\b/i.test(val)) {
                 rec.ban = 'NO';
             } else {
-                // Try to parse ban duration (e.g., "5 Tháng")
                 const banDurationResult = parseBanDuration(val);
                 if (banDurationResult === 'NO') {
-                    rec.ban = 'NO'; // Ban under 6 months
+                    rec.ban = 'NO';
+                } else if (banDurationResult === 'YES') {
+                    rec.ban = 'YES';
                 } else {
                     rec.ban = val; // Keep original value if unable to parse
                 }
@@ -244,9 +271,14 @@ function parseLine(line) {
             } else {
                 rec.email = val;
             }
+        } else if (['so', 'sò'].includes(normKey)) {
+            const numMatch = val.match(/(\d+)/);
+            if (numMatch) rec.so = parseInt(numMatch[1], 10);
         } else if (['sdt', 'số', 'so', 'sò'].includes(key) || normKey === 'sdt') {
             if (/\b(yes|no|y|n)\b/i.test(val)) {
                 rec.sdt = /\b(yes|y)\b/i.test(val) ? 'YES' : 'NO';
+            } else if (/([+]?\d|\*)/.test(val)) {
+                rec.sdt = 'YES';
             }
         } else if (key === 'cmnd') {
             if (/\b(yes|no|y|n)\b/i.test(val)) {
@@ -267,7 +299,14 @@ function parseLine(line) {
             }
         } else if (normKey === 'band') {
             // Some sources use BAND instead of BAN
-            rec.ban = /\b(no|0|false)\b/i.test(val) ? 'NO' : 'YES';
+            const banDurationResult = parseBanDuration(val);
+            if (banDurationResult === 'NO') {
+                rec.ban = 'NO';
+            } else if (banDurationResult === 'YES') {
+                rec.ban = 'YES';
+            } else {
+                rec.ban = /\b(no|0|false)\b/i.test(val) ? 'NO' : 'YES';
+            }
         } else if (normKey.startsWith('tuong')) {
             const heroMatch = val.match(/(\d+)/);
             if (heroMatch) rec.heroes = parseInt(heroMatch[1], 10);
@@ -461,25 +500,27 @@ function valueInRanges(value, rangesStr) {
 }
 
 /**
+// Default SSS banned skins list (tokens)
+const DEFAULT_SSS_BANNED_SKINS = [
+    'telannas',      // TelAnnas Thần sứ F.E.E-X1
+    'than su',
+    'f.e.e-x1',
+    'bijan',         // Bijan Kình thiên Long Kỵ
+    'kinh thien',
+    'long ky',
+    'trieu van',      // Triệu Vân Minh Chung Long Đế
+    'minh chung',
+    'long de',
+    'violet',        // Violet Vọng nguyệt Long Cơ
+    'vong nguyet',
+    'long co'
+];
+
+/**
  * Filter SSS skins - removes specific skin names and filters by count
  * Returns false if record should be filtered out, true if it should be kept
  */
-function filterSssSkins(rec) {
-    // List of SSS skins to remove
-    const bannedSkins = [
-        'telannas',      // TelAnnas Thần sứ F.E.E-X1
-        'angel',
-        'f.e.e-x1',
-        'bijan',         // Bijan Kình thiên Long Kỵ
-        'king',
-        'dragon knight',
-        'trieu van',      // Triệu Vân Minh Chung Long Đế
-        'minh chung',
-        'long de',
-        'violet',        // Violet Vọng nguyệt Long Cơ
-        'moon gazing',
-        'long co'
-    ];
+function filterSssSkins(rec, bannedSkins = DEFAULT_SSS_BANNED_SKINS) {
     
     const rawText = (rec.raw || '').toLowerCase();
     
@@ -522,8 +563,13 @@ function filterSssSkins(rec) {
 function matches(rec, args) {
     try {
         // Check SSS skin filter first
-        if (!filterSssSkins(rec)) {
-            return false;
+        if (args.filter_sss) {
+            const banned = (args.filter_sss_skins && args.filter_sss_skins.length)
+                ? args.filter_sss_skins
+                : DEFAULT_SSS_BANNED_SKINS;
+            if (!filterSssSkins(rec, banned)) {
+                return false;
+            }
         }
 
         // Numeric minimum filters

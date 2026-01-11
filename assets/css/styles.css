@@ -85,6 +85,52 @@ header h1 {
     flex-direction: column;
     gap: 4px;
     min-width: 110px;
+
+.filter-item.full-row {
+    flex: 1 1 100%;
+}
+
+.filter-sss-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.filter-sss-row label {
+    font-weight: 600;
+    min-width: 120px;
+    color: #fff;
+}
+
+.sss-skin-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 6px 12px;
+    width: 100%;
+    color: #fff;
+}
+
+.sss-skin-list label {
+    font-weight: 500;
+    color: #eee;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.checkbox-row .hint {
+    font-size: 12px;
+    color: #666;
+}
     flex: 0 1 auto;
 }
 
