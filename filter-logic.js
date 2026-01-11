@@ -199,6 +199,9 @@ function parseLine(line) {
 
         if (['name', 'tên', 'nama'].includes(key)) {
             rec.name = val;
+        } else if (normKey === 'uid') {
+            const uidMatch = val.match(/(\d+)/);
+            rec.uid = uidMatch ? uidMatch[1] : val;
         } else if (key.startsWith('rank')) {
             rec.rank = val;
         } else if (key === 'level') {
@@ -242,7 +245,7 @@ function parseLine(line) {
             } else {
                 rec.email = val;
             }
-        } else if (['sdt', 'số', 'so', 'sò'].includes(key)) {
+        } else if (['sdt', 'số', 'so', 'sò'].includes(key) || normKey === 'sdt') {
             if (/\b(yes|no|y|n)\b/i.test(val)) {
                 rec.sdt = /\b(yes|y)\b/i.test(val) ? 'YES' : 'NO';
             }
@@ -263,18 +266,28 @@ function parseLine(line) {
             } else {
                 rec.facebook = valClean;
             }
+        } else if (normKey === 'band') {
+            // Some sources use BAND instead of BAN
+            rec.ban = /\b(no|0|false)\b/i.test(val) ? 'NO' : 'YES';
         } else if (normKey.startsWith('tuong')) {
             const heroMatch = val.match(/(\d+)/);
             if (heroMatch) rec.heroes = parseInt(heroMatch[1], 10);
         } else if (normKey.includes('lich') && normKey.includes('nap')) {
             const timesMatch = val.match(/(\d+)/);
             if (timesMatch) rec.times_recharged = parseInt(timesMatch[1], 10);
+        } else if (normKey === 'region') {
+            rec.region = val;
+            rec.countries = rec.countries || [];
+            rec.countries.push(val);
         } else if (normKey.includes('cccd')) {
             if (/\b(yes|no|y|n)\b/i.test(val)) {
                 rec.cmnd = /\b(yes|y)\b/i.test(val) ? 'YES' : 'NO';
             } else {
                 rec.cmnd = val;
             }
+        } else if (normKey === 'aov') {
+            const aovMatch = val.match(/(\d+)/);
+            if (aovMatch) rec.aov = parseInt(aovMatch[1], 10);
         } else if (normKey.includes('vo game') || normKey.includes('lan cuoi')) {
             rec.last_login = val;
         } else if (key === 'ss') {
@@ -679,9 +692,9 @@ function readRecordsFromText(txt) {
  */
 function parsedRecordStandard(rec) {
     const keys = [
-        'raw', 'heroes', 'skins', 'level', 'so', 'qh', 'ss', 'sss', 'anime',
-        'times_recharged', 'countries', 'facebook', 'statuses', 'rank',
-        'ban', 'email', 'cmnd', 'authen', 'sdt'
+        'raw', 'uid', 'name', 'heroes', 'skins', 'level', 'so', 'qh', 'ss', 'sss', 'anime',
+        'times_recharged', 'countries', 'region', 'facebook', 'statuses', 'rank',
+        'ban', 'email', 'cmnd', 'authen', 'sdt', 'aov'
     ];
     const out = {};
     for (const k of keys) {
