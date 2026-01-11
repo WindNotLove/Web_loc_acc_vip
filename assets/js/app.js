@@ -45,6 +45,7 @@ class FilterApp {
         this.btnRun = document.getElementById('btn-run');
         this.btnExportTxt = document.getElementById('btn-export-txt');
         this.btnExportUserpass = document.getElementById('btn-export-userpass');
+        this.btnExportUserpassColon = document.getElementById('btn-export-userpass-colon');
         this.btnClearOutput = document.getElementById('btn-clear-output');
         this.btnReset = document.getElementById('btn-reset');
         this.btnShowFilters = document.getElementById('btn-show-filters');
@@ -68,6 +69,7 @@ class FilterApp {
         this.btnRun.addEventListener('click', () => this.runFilters());
         this.btnExportTxt.addEventListener('click', () => this.exportTxt());
         this.btnExportUserpass.addEventListener('click', () => this.exportUserpass());
+        this.btnExportUserpassColon.addEventListener('click', () => this.exportUserpassColon());
         this.btnClearOutput.addEventListener('click', () => this.clearOutput());
         this.btnReset.addEventListener('click', () => this.resetFilters());
         this.btnShowFilters.addEventListener('click', () => this.showFilters());
@@ -257,6 +259,7 @@ class FilterApp {
         // Enable export buttons
         this.btnExportTxt.disabled = false;
         this.btnExportUserpass.disabled = false;
+        this.btnExportUserpassColon.disabled = false;
 
         this.currentRecords = results;
     }
@@ -289,33 +292,37 @@ class FilterApp {
         const userpassList = [];
         const lines = text.split('\n');
 
+        const parseCredentials = (line) => {
+            const patterns = [
+                /(FINAL|result)\s*=\s*([^\s:|]+)\s*[:|]\s*([^\s|]+)/i,
+                /^([^:\s|]+)\s*[:|]\s*([^\s|]+)/,
+                /login\s*[:=]\s*([^\s:|]+)\s*[:|]\s*([^\s|]+)/i
+            ];
+
+            for (const regex of patterns) {
+                const m = line.match(regex);
+                if (m) {
+                    const user = m[m.length - 2].trim();
+                    const pass = m[m.length - 1].trim().replace(/[|]+$/, '');
+                    if (user && pass) return { user, pass };
+                }
+            }
+            return null;
+        };
+
         for (const line of lines) {
             // Skip summary lines
             if (line.startsWith('Tổng:') || line.startsWith('---')) continue;
             if (!line.trim()) continue;
 
-            // Extract user:pass from various formats
-            let userpass = null;
-
-            // 1. 'FINAL = user:pass |' or 'result = user:pass'
-            const mFinal = line.match(/(FINAL|result)\s*=\s*([^\s:|]+:[^\s|]+)/i);
-            if (mFinal) {
-                userpass = mFinal[2];
-            } else {
-                // 2. Leading 'user:pass' at start of line
-                const mLeading = line.match(/^([^:\s|]+:[^\s|]+)/);
-                if (mLeading) {
-                    userpass = mLeading[1];
-                }
-            }
-
-            if (userpass) {
-                userpassList.push(userpass);
+            const creds = parseCredentials(line);
+            if (creds) {
+                userpassList.push(`${creds.user}|${creds.pass}`);
             }
         }
 
         if (userpassList.length === 0) {
-            alert('Không tìm thấy cặp user:pass nào trong kết quả');
+            alert('Không tìm thấy cặp user|pass nào trong kết quả');
             return;
         }
 
@@ -328,13 +335,69 @@ class FilterApp {
         element.click();
         document.body.removeChild(element);
 
-        this.log(`Exported User:Pass: userpass.txt (${userpassList.length} pairs)`);
+        this.log(`Exported user|pass: userpass.txt (${userpassList.length} pairs)`);
+    }
+
+    exportUserpassColon() {
+        const text = this.textOutput.value.trim();
+        if (!text) {
+            alert('Không có kết quả để xuất');
+            return;
+        }
+
+        const userpassList = [];
+        const lines = text.split('\n');
+
+        const parseCredentials = (line) => {
+            const patterns = [
+                /(FINAL|result)\s*=\s*([^\s:|]+)\s*[:|]\s*([^\s|]+)/i,
+                /^([^:\s|]+)\s*[:|]\s*([^\s|]+)/,
+                /login\s*[:=]\s*([^\s:|]+)\s*[:|]\s*([^\s|]+)/i
+            ];
+
+            for (const regex of patterns) {
+                const m = line.match(regex);
+                if (m) {
+                    const user = m[m.length - 2].trim();
+                    const pass = m[m.length - 1].trim().replace(/[|]+$/, '');
+                    if (user && pass) return { user, pass };
+                }
+            }
+            return null;
+        };
+
+        for (const line of lines) {
+            if (line.startsWith('Tổng:') || line.startsWith('---')) continue;
+            if (!line.trim()) continue;
+
+            const creds = parseCredentials(line);
+            if (creds) {
+                userpassList.push(`${creds.user}:${creds.pass}`);
+            }
+        }
+
+        if (userpassList.length === 0) {
+            alert('Không tìm thấy cặp user:pass nào trong kết quả');
+            return;
+        }
+
+        const element = document.createElement('a');
+        const content = userpassList.join('\n');
+        element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(content));
+        element.setAttribute('download', 'userpass-colon.txt');
+        element.style.display = 'none';
+        document.body.appendChild(element);
+        element.click();
+        document.body.removeChild(element);
+
+        this.log(`Exported user:pass: userpass-colon.txt (${userpassList.length} pairs)`);
     }
 
     clearOutput() {
         this.textOutput.value = '';
         this.btnExportTxt.disabled = true;
         this.btnExportUserpass.disabled = true;
+        this.btnExportUserpassColon.disabled = true;
     }
 
     resetFilters() {
